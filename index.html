@@ -421,7 +421,7 @@ function editExchange(index){
  const employee=prompt('Handled By:',x.employee||'');if(employee===null)return;
  const note=prompt('Notes:',x.note||'');if(note===null)return;
  const d=date.trim(),old=oldNo.trim(),neu=newNo.trim();
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(d)||!old||!neu||old===neu||!company.trim()||!employee.trim()){alert('Please enter a valid date and complete the exchange details.');return}
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!old||!neu||old===neu||!company.trim()||!employee.trim()){alert('Please enter a valid date and complete the exchange details.');return}
  if(old!==x.oldNo||neu!==x.newNo){
    if(!data.rooms.some(r=>r.no===String(x.newNo))){alert('Cannot edit the room numbers because the received room is no longer in inventory. A later exchange may already depend on it.');return}
    if(data.rooms.some(r=>r.no===old)){alert('The corrected Room Given number already exists in inventory.');return}
