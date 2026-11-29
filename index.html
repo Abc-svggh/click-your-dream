@@ -430,15 +430,15 @@ function saveExchangeEdit(){
  if(old!==currentOld||neu!==currentNew){
    const currentRoom=data.rooms.find(r=>String(r.no)===currentNew);
    if(!currentRoom){alert('The exchanged room '+currentNew+' is no longer in inventory. This exchange cannot be safely reversed.');return}
-   if(data.rooms.some(r=>String(r.no)===old)&&old!==currentNew){alert('Room '+old+' already exists in inventory. Choose the correct Room Given number.');return}
+   const namesAfterUndo=data.rooms.map(r=>String(r.no)===currentNew?currentOld:String(r.no));
+   if(namesAfterUndo.filter(n=>n===currentOld).length>1){alert('Room '+currentOld+' already exists in inventory, so the original exchange cannot be reversed safely.');return}
+   if(!namesAfterUndo.includes(old)){alert('Room '+old+' is not in inventory after restoring the original exchange.');return}
+   if(namesAfterUndo.some(n=>n===neu&&n!==old)){alert('Room '+neu+' already exists after restoring the original exchange. Choose a different Room Received number.');return}
    replaceExchangeRoomReference(currentNew,currentOld);
-   const source=data.rooms.find(r=>String(r.no)===old);
-   if(!source){alert('Room '+old+' is not available in inventory after restoring the original exchange. No new exchange was applied.');return}
-   if(data.rooms.some(r=>String(r.no)===neu)){alert('Room '+neu+' already exists in inventory. Choose a different Room Received number.');return}
    replaceExchangeRoomReference(old,neu);
  }
  x.date=d;x.oldNo=old;x.newNo=neu;x.company=company;x.employee=employee;x.note=note;
- save();closeExchangeEdit();alert('Exchange updated. Both room numbers and the linked inventory / booking allocations have been updated.');
+ save();closeExchangeEdit();alert('Exchange updated. The previous room has been returned to inventory and the corrected room exchange has been applied.');
 }
 function editRoom(){let old=$('editRoom').value,neu=$('editNewNo').value.trim()||old,bed=+$('editBeds').value;if(neu!==old&&data.rooms.some(r=>r.no===neu)){alert('That room number already exists.');return}let r=data.rooms.find(x=>x.no===old);if(!r)return;r.no=neu;r.beds=bed;data.bookings.forEach(b=>b.rooms=b.rooms.map(x=>x===old?neu:x));save();$('editNewNo').value='';alert('Room inventory updated.')}
 function addRoom(){let no=$('editNewNo').value.trim(),bed=+$('editBeds').value;if(!no||data.rooms.some(r=>r.no===no)){alert('Enter a new, unused room number.');return}data.rooms.push({no,beds:bed});data.rooms.sort((a,b)=>+a.no- +b.no);save();$('editNewNo').value=''}
