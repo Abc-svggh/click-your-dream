@@ -174,7 +174,7 @@
 .vip-room-card{min-width:0;min-height:126px;border:1px solid #c9dfce;border-left:5px solid #198754;border-radius:11px;padding:11px;background:linear-gradient(145deg,#f0faf2,#dcefe1);box-shadow:0 3px 9px #33221b0b}
 .vip-room-card.empty{background:linear-gradient(145deg,#fff9e8,#ffefc2);border-color:#ead38a;border-left-color:#d39b18}
 .vip-room-card.due{background:linear-gradient(145deg,#fff1f0,#f8dada);border-color:#eab0b0;border-left-color:#c43b3b}
-.vip-room-card.uzbek{background:linear-gradient(145deg,#edf5fd,#dceaf7);border-color:#b1cbe4;border-left-color:#1f4e78}
+.vip-room-card.uzbek{background:linear-gradient(145deg,#f0faf2,#dcefe1);border-color:#c9dfce;border-left-color:#198754}
 .vip-room-card.reserved{background:linear-gradient(145deg,#f5f0ff,#e9e1fa);border-color:#d3c5ed;border-left-color:#7552a3}
 .vip-room-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px}
 .vip-room-no{font-size:22px;font-weight:900;color:#642321;line-height:1}
@@ -182,7 +182,7 @@
 .vip-room-status{font-size:9px;font-weight:900;letter-spacing:.35px;margin-bottom:6px;color:#17633b}
 .vip-room-card.empty .vip-room-status{color:#775600}
 .vip-room-card.due .vip-room-status{color:#922d2d}
-.vip-room-card.uzbek .vip-room-status{color:#1f4e78}
+.vip-room-card.uzbek .vip-room-status{color:#17633b}
 .vip-room-card.reserved .vip-room-status{color:#60428b}
 .vip-room-detail{font-size:10px;line-height:1.5;color:#51413b;overflow-wrap:anywhere}
 .vip-room-detail b{color:#342724}
@@ -226,7 +226,7 @@
 </div>
 <div class="panel"><div class="panelhead"><h3>Floor-wise Bed Summary</h3></div><div class="tablewrap"><table><thead><tr><th>Floor</th><th>Rooms</th><th>Total Beds</th><th>Occupied Beds</th><th>Empty Beds</th></tr></thead><tbody id="floorSummary"></tbody></table></div></div>
 <div class="panel"><div class="panelhead"><h3>Group / Operator Summary</h3><span class="muted">Based on active in-house bookings</span></div><div class="grid groupcards" id="dashGroups"></div></div>
-<div class="panel vip-room-panel"><div class="panelhead vip-room-head"><div><h3>Complete Live Room Map</h3><span class="muted">All inventory rooms with current guest and booking information</span></div><span class="pill blue" id="vipMapCount">0 Rooms</span></div><div class="vip-legend"><span class="vip-key green-key">In-House</span><span class="vip-key yellow-key">Empty</span><span class="vip-key red-key">Check-out Due</span><span class="vip-key blue-key">Uzbek</span></div><div id="vipRoomMap" class="vip-floor-list"></div></div>
+<div class="panel vip-room-panel"><div class="panelhead vip-room-head"><div><h3>Complete Live Room Map</h3><span class="muted">All inventory rooms with current guest and booking information</span></div><span class="pill blue" id="vipMapCount">0 Rooms</span></div><div class="vip-legend"><span class="vip-key green-key">In-House</span><span class="vip-key yellow-key">Empty</span><span class="vip-key red-key">Check-out Due</span></div><div id="vipRoomMap" class="vip-floor-list"></div></div>
 </section>
 <section class="page" id="inventory"><div class="print-action no-print"><button class="btn primary" onclick="printSection(\'inventory\')">Print / Download PDF</button></div><div class="panel"><div class="panelhead"><h3>Room Inventory · Floors 7–10</h3><span class="pill blue">72 rooms · 408 beds</span></div><div class="toolbar"><select id="floorFilter" onchange="render()"><option value="all">All floors</option><option value="7">7th Floor</option><option value="8">8th Floor</option><option value="9">9th Floor</option><option value="10">10th Floor</option></select><select id="statusFilter" onchange="render()"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">In-house</option><option value="due">Checkout due</option></select><input id="roomSearch" placeholder="Find room number" oninput="render()"></div><div id="roomGrid" class="roomgrid"></div></div></section>
 <section class="page" id="inhouse"><div class="print-brand"><img id="printLogoInhouse" alt="Company logo"><div><h2>CLICK YOUR DREAM</h2><p>Employee Operations · In-House Room & Bed Allocation Report</p><p id="inhousePrintDate"></p></div></div><div class="panel"><div class="panelhead"><h3>In-House Room & Bed Report</h3><span class="pill green">Live room allocation</span></div><div id="inhousePrintSummary" class="print-dashboard"></div><div class="print-action no-print"><button class="btn primary" onclick="printInhousePDF()">Print / Download PDF</button> <button class="btn secondary" onclick="exportInhouseExcel()">Download Excel</button></div><div class="toolbar"><input id="inSearch" placeholder="Search booking, group or room" oninput="render()"><select id="groupFilter" onchange="render()"><option value="all">All groups</option><option value="Uzbek">Uzbek groups</option><option value="Other">Other groups</option></select></div><div class="print-section-title">Room-wise In-House Allocation</div><div id="inhousePrintCards" class="print-room-grid"></div><div class="tablewrap screen-only-table"><table><thead><tr><th>Reservation No.</th><th>Group / Guest</th><th>Room</th><th>Beds</th><th>Hotel</th><th>Contact Number</th><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Status</th><th>Action</th></tr></thead><tbody id="inRows"></tbody></table></div></div></section>
