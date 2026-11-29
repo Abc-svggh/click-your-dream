@@ -259,15 +259,25 @@ function sample(){let rooms=makeRooms();return {rooms,bookings:[
 {no:'CYD-DEMO-001',name:'Uzbek Group A',category:'Uzbek',hotel:'Demo Hotel A',vendor:'Demo Vendor A',in:iso(today),out:iso(new Date(Date.now()+2*86400000)),rooms:['701','702','708'],purchase:100,selling:130,vendorPaid:300,clientPaid:250,contact:'Demo',notes:'Sample group booking'},
 {no:'CYD-DEMO-002',name:'Family Group B',category:'General',hotel:'Demo Hotel B',vendor:'Demo Vendor B',in:iso(new Date(Date.now()-86400000)),out:iso(today),rooms:['801','802'],purchase:90,selling:120,vendorPaid:0,clientPaid:0,contact:'Demo',notes:'Checkout due sample'}
 ],ledger:[],exchanges:[],checkoutHistory:[]}}
-function load(){try{data=JSON.parse(localStorage.getItem(KEY))||sample()}catch(e){data=sample()}data.rooms=data.rooms||makeRooms();data.bookings=data.bookings||[];data.ledger=data.ledger||[];data.exchanges=data.exchanges||[];data.checkoutHistory=data.checkoutHistory||[];
-// Explicit correction requested for these occupied rooms only.
- const fixRooms=['815','816','702','703','715','801','817','901','1002','1017','1012'];
- data.bookings.forEach(b=>{if(b.checkedOut)return;(b.rooms||[]).forEach(room=>{const no=String(room);if(!fixRooms.includes(no))return;b.roomIns=b.roomIns||{};b.roomOuts=b.roomOuts||{};b.roomIns[no]='2026-11-29';b.roomOuts[no]='2026-12-01';if(b.roomClosedAt)delete b.roomClosedAt[no]})});
-
- // Correct only rooms currently marked checkout-due: user confirmed these guests checked in on 29 Nov and leave on 1 Dec.
- const todayKey=iso(new Date()),correctIn='2026-11-29',correctOut='2026-12-01';let corrected=0;
- if(todayKey===correctIn){data.bookings.forEach(b=>{(b.rooms||[]).forEach(room=>{if(!b.checkedOut&&status(b,String(room))==='due'){b.roomIns=b.roomIns||{};b.roomOuts=b.roomOuts||{};b.roomIns[String(room)]=correctIn;b.roomOuts[String(room)]=correctOut;if(b.roomClosedAt)delete b.roomClosedAt[String(room)];corrected++}})});}
- save(false)}
+function load(){
+ try{data=JSON.parse(localStorage.getItem(KEY))||sample()}catch(e){data=sample()}
+ data.rooms=data.rooms||makeRooms();
+ data.bookings=data.bookings||[];
+ data.ledger=data.ledger||[];
+ data.exchanges=data.exchanges||[];
+ data.checkoutHistory=data.checkoutHistory||[];
+ // Normalize older saved records so room numbers and dates compare consistently.
+ data.bookings.forEach(b=>{
+  b.rooms=(Array.isArray(b.rooms)?b.rooms:[]).map(r=>String(r).trim()).filter(Boolean);
+  ['in','out'].forEach(k=>{const normalized=dateKey(b[k]);if(normalized)b[k]=normalized;});
+  ['roomIns','roomOuts','roomClosedAt'].forEach(k=>{
+   if(b[k]&&typeof b[k]==='object')Object.keys(b[k]).forEach(room=>{
+    const normalized=dateKey(b[k][room]);if(normalized)b[k][room]=normalized;
+   });
+  });
+ });
+ save(false)
+}
 function save(doRender=true){localStorage.setItem(KEY,JSON.stringify(data));if(doRender)render()}
 function beds(r){return data.rooms.find(x=>x.no===String(r))?.beds||5}
 function roomInDate(b,room){return b.roomIns?.[room]||b.in}
@@ -294,8 +304,8 @@ function status(b,room){
  if(ci&&ci<=t&&co>t)return 'occupied';
  return 'reserved'
 }
-function roomBooking(no){return data.bookings.find(b=>!b.checkedOut&&b.rooms.includes(String(no))&&status(b,String(no))==='occupied')}
-function roomDueBooking(no){return data.bookings.find(b=>!b.checkedOut&&(b.rooms||[]).includes(String(no))&&status(b,String(no))==='due')}
+function roomBooking(no){const room=String(no);return data.bookings.filter(b=>!b.checkedOut&&(b.rooms||[]).some(r=>String(r)===room)&&status(b,room)==='occupied').sort((a,b)=>dateKey(roomInDate(b,room)).localeCompare(dateKey(roomInDate(a,room))))[0]||null}
+function roomDueBooking(no){const room=String(no);return data.bookings.filter(b=>!b.checkedOut&&(b.rooms||[]).some(r=>String(r)===room)&&status(b,room)==='due').sort((a,b)=>dateKey(roomInDate(b,room)).localeCompare(dateKey(roomInDate(a,room))))[0]||null}
 function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('pageTitle').textContent=document.querySelector('[data-page="'+p+'"] span:last-child').textContent;render()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
 function render(){renderDashboard();renderRooms();renderInhouse();renderGuestContacts();renderDailyCheckin();renderDailyMovement();renderEmptyRooms();renderCheckoutReport();renderGroups();renderExchange();renderManage();renderBookings();renderLedger();fillBookingSelects()}
@@ -312,7 +322,7 @@ function renderDashboard(){
    if(!floorMap.has(floor))floorMap.set(floor,{f:floor,rooms:0,beds:0,occ:0,empty:0});
    const row=floorMap.get(floor),bedCount=Number(r.beds)||0;
    row.rooms++;row.beds+=bedCount;
-   const no=String(r.no),b=roomBooking(no),todayKey=iso(new Date()),dueBooking=data.bookings.find(x=>!x.checkedOut&&(x.rooms||[]).includes(no)&&dateKey(roomOutDate(x,no))===todayKey&&!(dateKey(x.roomClosedAt?.[no])&&dateKey(x.roomClosedAt[no])<=todayKey));
+   const no=String(r.no),b=roomBooking(no),dueBooking=roomDueBooking(no);
    if(b){row.occ+=bedCount;occBeds+=bedCount;occRooms++;}
    else{avail++;emptyBeds+=bedCount;row.empty+=bedCount;if(dueBooking)due++;}
  });
@@ -526,7 +536,6 @@ function renderCheckoutReport(){
  $('checkoutByDateRows').innerHTML=done.map(x=>'<tr><td><b>'+esc(x.room)+'</b></td><td>'+esc(x.b.no)+'</td><td>'+esc(x.b.name)+'</td><td>'+esc(x.b.hotel||'—')+'</td><td>'+esc(roomInDate(x.b,x.room))+'</td><td>'+esc(effectiveRoomOut(x.b,x.room))+'</td><td><span class="pill red">CHECKED OUT / DUE</span></td></tr>').join('')||'<tr><td colspan="7" class="empty">No check-outs recorded for this date.</td></tr>';
  $('checkoutReportRows').innerHTML=data.checkoutHistory.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.booking)+'</td><td>'+esc(x.group)+'</td><td>'+esc(x.room)+'</td><td>'+esc(x.action||'CHECK-OUT')+'</td><td>'+esc(x.details||'—')+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">No room activity recorded yet.</td></tr>';
 }
-function renderCheckoutReport(){if(!$('checkoutReportRows'))return;$('checkoutPrintDate').textContent='Generated: '+new Date().toLocaleString('en-GB');let due=[];data.bookings.filter(b=>!b.checkedOut).forEach(b=>b.rooms.forEach(room=>{if(status(b,room)==='due'&&roomDueBooking(room)===b)due.push({b,room})}));$('checkoutDueRows').innerHTML=due.map(x=>'<tr class="checkout-due-row"><td><b>'+esc(x.room)+'</b></td><td>'+esc(x.b.no)+'</td><td>'+esc(x.b.name)+'</td><td>'+esc(x.b.hotel||'—')+'</td><td>'+esc(roomInDate(x.b,x.room))+'</td><td>'+esc(roomOutDate(x.b,x.room))+'</td><td><span class="pill red">CHECK-OUT DUE</span></td><td><button class="btn tiny secondary" onclick="editRoomStay(\''+esc(x.b.no)+'\',\''+esc(x.room)+'\')">Edit Stay</button> <button class="btn tiny success" onclick="extendRoom(\''+esc(x.b.no)+'\',\''+esc(x.room)+'\')">Extend</button> <button class="btn tiny danger" onclick="checkoutRoom(\''+esc(x.b.no)+'\',\''+esc(x.room)+'\')">Check Out</button></td></tr>').join('')||'<tr><td colspan="8" class="empty">No check-outs due today.</td></tr>';$('checkoutReportRows').innerHTML=data.checkoutHistory.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.booking)+'</td><td>'+esc(x.group)+'</td><td>'+esc(x.room)+'</td><td>'+esc(x.action||'CHECK-OUT')+'</td><td>'+esc(x.details||'—')+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">No room activity recorded yet.</td></tr>'}
 function validDate(v){return /^\d{4}-\d{2}-\d{2}$/.test(v)&&!Number.isNaN(new Date(v+'T00:00:00').getTime())}
 function logRoomEvent(b,room,action,date,details){data.checkoutHistory.unshift({booking:b.no,group:b.name,room,date,action,details:details||''})}
 function extendRoom(no,room){let b=data.bookings.find(x=>x.no===no);if(!b||!b.rooms.includes(String(room)))return;const current=roomOutDate(b,room);const value=prompt('New check-out date for room '+room+' (YYYY-MM-DD):',current>iso(today)?current:iso(new Date(today.getTime()+86400000)));if(value===null)return;const next=value.trim();if(!validDate(next)||next<=roomInDate(b,room)){alert('Enter a valid check-out date after check-in (YYYY-MM-DD).');return}const conflict=data.bookings.some(x=>x!==b&&x.rooms.includes(String(room))&&!x.checkedOut&&roomInDate(x,room)<next&&roomOutDate(x,room)>current&&!(x.roomClosedAt?.[room]&&x.roomClosedAt[room]<=current));if(conflict){alert('This room is already booked during the extension period.');return}b.roomOuts=b.roomOuts||{};b.roomOuts[room]=next;if(b.roomClosedAt)delete b.roomClosedAt[room];logRoomEvent(b,room,'EXTENDED',iso(today),'New check-out: '+next);save();alert('Room '+room+' extended until '+next+'.')}
