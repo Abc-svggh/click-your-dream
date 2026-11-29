@@ -530,7 +530,7 @@ function addEmptyRoomToInhouse(room){
  }else{
   const hotel=prompt('Hotel name (optional):','')||'';
   const contact=prompt('Guest contact number (optional):','')||'';
-  data.bookings.unshift({no:bookingNo,name:name.trim(),category:'General',hotel,vendor:'',in:ci,out:co,rooms:[room],roomIns:{[room]:ci},roomOuts:{[room]:room===room?co:co},purchase:0,selling:0,vendorPaid:0,clientPaid:0,contact:contact.trim(),notes:'Added directly from Empty Rooms'});
+  data.bookings.unshift({no:bookingNo,name:name.trim(),category:'General',hotel,vendor:'',in:ci,out:co,rooms:[room],roomIns:{[room]:ci},roomOuts:{[room]:co},purchase:0,selling:0,vendorPaid:0,clientPaid:0,contact:contact.trim(),notes:'Added directly from Empty Rooms'});
  }
  save();
  renderEmptyRooms();
