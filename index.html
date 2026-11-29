@@ -328,11 +328,15 @@ function renderDashboard(){
 function renderVipRoomMap(){
  const host=$('vipRoomMap');if(!host)return;
  const rooms=data.rooms.slice().sort((a,b)=>Number(a.no)-Number(b.no));
- const floors=new Map();
+ const floors=new Map(),todayKey=iso(new Date());
  rooms.forEach(room=>{
-  const no=String(room.no),b=roomBooking(no),due=roomDueBooking(no);
-  const reserved=!b&&!due?data.bookings.find(x=>!x.checkedOut&&(x.rooms||[]).includes(no)&&status(x,no)==='reserved'):null;
-  const active=b||due||reserved;
+  const no=String(room.no);
+  // Dashboard status is computed from this room's own planned dates, never booking-level dates.
+  const candidates=data.bookings.filter(x=>!x.checkedOut&&(x.rooms||[]).includes(no));
+  const due=candidates.find(x=>dateKey(roomOutDate(x,no))===todayKey&&!(dateKey(x.roomClosedAt?.[no])&&dateKey(x.roomClosedAt[no])<=todayKey));
+  const b=candidates.find(x=>dateKey(roomInDate(x,no))<=todayKey&&dateKey(roomOutDate(x,no))>todayKey&&!(dateKey(x.roomClosedAt?.[no])&&dateKey(x.roomClosedAt[no])<=todayKey));
+  const reserved=!b&&!due?candidates.find(x=>dateKey(roomInDate(x,no))>todayKey&&status(x,no)==='reserved'):null;
+  const active=due||b||reserved;
   const isUz=!!active&&(active.category||'').toLowerCase()==='uzbek';
   const st=due?'due':b?(isUz?'uzbek':'inh'):reserved?'reserved':'empty';
   const label=due?'CHECK-OUT DUE':b?(isUz?'UZBEK · IN-HOUSE':'IN-HOUSE'):reserved?'RESERVED':'EMPTY';
