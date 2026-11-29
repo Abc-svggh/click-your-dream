@@ -287,7 +287,7 @@ function status(b,room){
  return 'reserved'
 }
 function roomBooking(no){return data.bookings.find(b=>!b.checkedOut&&b.rooms.includes(String(no))&&status(b,String(no))==='occupied')}
-function roomDueBooking(no){const todayKey=iso(new Date());return data.bookings.find(b=>!b.checkedOut&&b.rooms.includes(String(no))&&dateKey(roomOutDate(b,String(no)))===todayKey&&!(dateKey(b.roomClosedAt?.[String(no)])&&dateKey(b.roomClosedAt[String(no)])<=todayKey))}
+function roomDueBooking(no){return data.bookings.find(b=>!b.checkedOut&&(b.rooms||[]).includes(String(no))&&status(b,String(no))==='due')}
 function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('pageTitle').textContent=document.querySelector('[data-page="'+p+'"] span:last-child').textContent;render()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
 function render(){renderDashboard();renderRooms();renderInhouse();renderGuestContacts();renderDailyCheckin();renderDailyMovement();renderEmptyRooms();renderCheckoutReport();renderGroups();renderExchange();renderManage();renderBookings();renderLedger();fillBookingSelects()}
