@@ -136,6 +136,48 @@
 #groups table tbody tr:nth-child(even){background:#fff7ef}
 #groups table tbody tr:hover{background:#fcebdc}
 @media print{#groups .groupcard,#groups .subhead,#groups table th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+/* VIP company dashboard and large live room cards */
+.vip-hero{display:flex;align-items:center;gap:18px;padding:18px 22px;margin:0 0 16px;border-radius:16px;background:linear-gradient(110deg,#642321,#843b35 65%,#a96a48);color:#fff;box-shadow:0 8px 22px #64232125}
+.vip-brandmark{width:88px;height:76px;flex:0 0 88px;background:#fff;border:2px solid #e7ad70;border-radius:13px;padding:5px;display:flex;align-items:center;justify-content:center}
+.vip-brandmark img{max-width:100%;max-height:100%;object-fit:contain}
+.vip-eyebrow{font-size:10px;letter-spacing:1.7px;font-weight:800;color:#f6d8bd}
+.vip-hero h2{margin:4px 0;font-size:22px;color:#fff;letter-spacing:.3px}
+.vip-hero p{margin:0;color:#f8e8dd;font-size:12px}
+.vip-live{margin-left:auto;white-space:nowrap;border:1px solid #ffffff55;background:#ffffff18;border-radius:30px;padding:8px 12px;font-size:10px;font-weight:800;letter-spacing:.6px}
+.vip-live span{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8ef0a8;margin-right:6px;box-shadow:0 0 0 4px #8ef0a822}
+.vip-room-panel{border-top:5px solid #642321}
+.vip-room-head{align-items:flex-start}
+.vip-room-head h3{font-size:19px;color:#642321;margin-bottom:4px}
+.vip-legend{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 15px}
+.vip-key{padding:6px 11px;border-radius:20px;font-size:11px;font-weight:800;border:1px solid transparent}
+.green-key{background:#dff1e4;color:#17633b;border-color:#a8d5b6}
+.yellow-key{background:#fff0c2;color:#775600;border-color:#e9ce73}
+.red-key{background:#f8dada;color:#922d2d;border-color:#eab0b0}
+.blue-key{background:#dceaf7;color:#1f4e78;border-color:#b1cbe4}
+.vip-floor-list{display:grid;gap:16px}
+.vip-floor-block{border:1px solid #e7d5c8;border-radius:13px;padding:13px;background:linear-gradient(180deg,#fffdfa,#fff8f1)}
+.vip-floor-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 10px;margin-bottom:10px;border-bottom:2px solid #ead7c8;color:#642321;font-size:15px;font-weight:900}
+.vip-floor-title small{font-size:11px;color:#8b7770;font-weight:600}
+.vip-room-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.vip-room-card{min-width:0;min-height:126px;border:1px solid #c9dfce;border-left:5px solid #198754;border-radius:11px;padding:11px;background:linear-gradient(145deg,#f0faf2,#dcefe1);box-shadow:0 3px 9px #33221b0b}
+.vip-room-card.empty{background:linear-gradient(145deg,#fff9e8,#ffefc2);border-color:#ead38a;border-left-color:#d39b18}
+.vip-room-card.due{background:linear-gradient(145deg,#fff1f0,#f8dada);border-color:#eab0b0;border-left-color:#c43b3b}
+.vip-room-card.uzbek{background:linear-gradient(145deg,#edf5fd,#dceaf7);border-color:#b1cbe4;border-left-color:#1f4e78}
+.vip-room-card.reserved{background:linear-gradient(145deg,#f5f0ff,#e9e1fa);border-color:#d3c5ed;border-left-color:#7552a3}
+.vip-room-top{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px}
+.vip-room-no{font-size:22px;font-weight:900;color:#642321;line-height:1}
+.vip-room-beds{font-size:10px;font-weight:800;color:#6c5a52;background:#ffffffa8;padding:4px 6px;border-radius:20px;white-space:nowrap}
+.vip-room-status{font-size:9px;font-weight:900;letter-spacing:.35px;margin-bottom:6px;color:#17633b}
+.vip-room-card.empty .vip-room-status{color:#775600}
+.vip-room-card.due .vip-room-status{color:#922d2d}
+.vip-room-card.uzbek .vip-room-status{color:#1f4e78}
+.vip-room-card.reserved .vip-room-status{color:#60428b}
+.vip-room-detail{font-size:10px;line-height:1.5;color:#51413b;overflow-wrap:anywhere}
+.vip-room-detail b{color:#342724}
+@media(max-width:1050px){.vip-room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.vip-hero{padding:13px;gap:11px}.vip-brandmark{width:60px;height:58px;flex-basis:60px}.vip-hero h2{font-size:16px}.vip-hero p{font-size:10px}.vip-live{font-size:8px;padding:6px 8px}.vip-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vip-room-card{min-height:122px;padding:9px}.vip-room-no{font-size:20px}}
+@media print{.vip-hero{background:#642321!important;color:#fff!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.vip-room-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.vip-room-card{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.vip-floor-block{break-inside:auto}}
 </style></head><body><div class="shell">
 <aside class="sidebar"><div class="brand"><img id="brandLogo" alt="Company logo"><b>CLICK YOUR DREAM</b><small>EMPLOYEE OPERATIONS</small></div><nav class="nav">
 <div class="navlabel">Company Operations</div>
@@ -160,6 +202,7 @@
 <main class="main"><header class="topbar"><div><div class="eyebrow">Click Your Dream · Travel & Tourism</div><h1 id="pageTitle">Dashboard</h1></div><div class="datechip" id="today"></div></header>
 <section class="page active" id="dashboard"><div class="print-action no-print"><button class="btn primary" onclick="printSection(\'dashboard\')">Print / Download PDF</button></div>
 <div class="notice">Company operations and your personal business records are kept in separate sections. Personal booking and payment figures are not shown in this company dashboard.</div>
+<div class="vip-hero"><div class="vip-brandmark"><img id="vipDashboardLogo" alt="Click Your Dream company logo"></div><div><div class="vip-eyebrow">CLICK YOUR DREAM · HOTEL OPERATIONS</div><h2>VIP ROOM CONTROL DASHBOARD</h2><p>Live room allocation, guest details and floor-wise occupancy</p></div><div class="vip-live"><span></span> LIVE DATA</div></div>
 <div class="grid stats">
 <div class="stat"><div class="slabel">Total Rooms</div><strong id="dRooms">72</strong><small>Floors 7–10</small></div>
 <div class="stat"><div class="slabel">Total Bed Capacity</div><strong id="dBeds">408</strong><small>All inventory beds</small></div>
@@ -172,6 +215,7 @@
 </div>
 <div class="panel"><div class="panelhead"><h3>Floor-wise Bed Summary</h3></div><div class="tablewrap"><table><thead><tr><th>Floor</th><th>Rooms</th><th>Total Beds</th><th>Occupied Beds</th><th>Empty Beds</th></tr></thead><tbody id="floorSummary"></tbody></table></div></div>
 <div class="panel"><div class="panelhead"><h3>Group / Operator Summary</h3><span class="muted">Based on active in-house bookings</span></div><div class="grid groupcards" id="dashGroups"></div></div>
+<div class="panel vip-room-panel"><div class="panelhead vip-room-head"><div><h3>Complete Live Room Map</h3><span class="muted">All inventory rooms with current guest and booking information</span></div><span class="pill blue" id="vipMapCount">0 Rooms</span></div><div class="vip-legend"><span class="vip-key green-key">In-House</span><span class="vip-key yellow-key">Empty</span><span class="vip-key red-key">Check-out Due</span><span class="vip-key blue-key">Uzbek</span></div><div id="vipRoomMap" class="vip-floor-list"></div></div>
 </section>
 <section class="page" id="inventory"><div class="print-action no-print"><button class="btn primary" onclick="printSection(\'inventory\')">Print / Download PDF</button></div><div class="panel"><div class="panelhead"><h3>Room Inventory · Floors 7–10</h3><span class="pill blue">72 rooms · 408 beds</span></div><div class="toolbar"><select id="floorFilter" onchange="render()"><option value="all">All floors</option><option value="7">7th Floor</option><option value="8">8th Floor</option><option value="9">9th Floor</option><option value="10">10th Floor</option></select><select id="statusFilter" onchange="render()"><option value="all">All statuses</option><option value="available">Available</option><option value="occupied">In-house</option><option value="due">Checkout due</option></select><input id="roomSearch" placeholder="Find room number" oninput="render()"></div><div id="roomGrid" class="roomgrid"></div></div></section>
 <section class="page" id="inhouse"><div class="print-brand"><img id="printLogoInhouse" alt="Company logo"><div><h2>CLICK YOUR DREAM</h2><p>Employee Operations · In-House Room & Bed Allocation Report</p><p id="inhousePrintDate"></p></div></div><div class="panel"><div class="panelhead"><h3>In-House Room & Bed Report</h3><span class="pill green">Live room allocation</span></div><div id="inhousePrintSummary" class="print-dashboard"></div><div class="print-action no-print"><button class="btn primary" onclick="printInhousePDF()">Print / Download PDF</button> <button class="btn secondary" onclick="exportInhouseExcel()">Download Excel</button></div><div class="toolbar"><input id="inSearch" placeholder="Search booking, group or room" oninput="render()"><select id="groupFilter" onchange="render()"><option value="all">All groups</option><option value="Uzbek">Uzbek groups</option><option value="Other">Other groups</option></select></div><div class="print-section-title">Room-wise In-House Allocation</div><div id="inhousePrintCards" class="print-room-grid"></div><div class="tablewrap screen-only-table"><table><thead><tr><th>Reservation No.</th><th>Group / Guest</th><th>Room</th><th>Beds</th><th>Hotel</th><th>Contact Number</th><th>Check-in</th><th>Check-out</th><th>Nights</th><th>Status</th><th>Action</th></tr></thead><tbody id="inRows"></tbody></table></div></div></section>
@@ -219,6 +263,8 @@ function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggl
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
 function render(){renderDashboard();renderRooms();renderInhouse();renderGuestContacts();renderDailyCheckin();renderDailyMovement();renderEmptyRooms();renderCheckoutReport();renderGroups();renderExchange();renderManage();renderBookings();renderLedger();fillBookingSelects()}
 function renderDashboard(){
+ const vipLogo=$('vipDashboardLogo');if(vipLogo&&$('brandLogo'))vipLogo.src=$('brandLogo').src;
+ renderVipRoomMap();
  const totalRooms=data.rooms.length;
  const totalBeds=data.rooms.reduce((sum,r)=>sum+(Number(r.beds)||0),0);
  let occRooms=0,occBeds=0,due=0,avail=0,emptyBeds=0;
@@ -248,6 +294,31 @@ function renderDashboard(){
  $('floorSummary').innerHTML=[...floorMap.values()].sort((a,b)=>a.f-b.f).map(x=>'<tr><td>'+x.f+'th Floor</td><td>'+x.rooms+'</td><td>'+x.beds+'</td><td>'+x.occ+'</td><td>'+x.empty+'</td></tr>').join('');
  const groups=groupStats();
  $('dashGroups').innerHTML=groups.map(g=>'<div class="groupcard"><b>'+esc(g.name)+'</b><div>'+g.rooms+' rooms · '+g.beds+' beds</div><small class="muted">'+(g.category==='Uzbek'?'Uzbek group':'Other group')+'</small></div>').join('')||'<div class="empty">No active groups.</div>';
+}
+function renderVipRoomMap(){
+ const host=$('vipRoomMap');if(!host)return;
+ const rooms=data.rooms.slice().sort((a,b)=>Number(a.no)-Number(b.no));
+ const floors=new Map();
+ rooms.forEach(room=>{
+  const no=String(room.no),b=roomBooking(no),due=roomDueBooking(no);
+  const reserved=!b&&!due?data.bookings.find(x=>!x.checkedOut&&(x.rooms||[]).includes(no)&&status(x,no)==='reserved'):null;
+  const active=b||due||reserved;
+  const isUz=!!active&&(active.category||'').toLowerCase()==='uzbek';
+  const st=due?'due':b?(isUz?'uzbek':'inh'):reserved?'reserved':'empty';
+  const label=due?'CHECK-OUT DUE':b?(isUz?'UZBEK · IN-HOUSE':'IN-HOUSE'):reserved?'RESERVED':'EMPTY';
+  const floor=Math.floor(Number(no)/100);
+  if(!floors.has(floor))floors.set(floor,[]);
+  const details=active?[
+   '<div class="vip-room-detail"><b>'+esc(active.name||'Unnamed Guest')+'</b></div>',
+   '<div class="vip-room-detail">Booking: '+esc(active.no||'—')+'</div>',
+   '<div class="vip-room-detail">Hotel: '+esc(active.hotel||'—')+'</div>',
+   '<div class="vip-room-detail">Contact: '+esc(active.contact||'—')+'</div>',
+   '<div class="vip-room-detail">In: '+esc(roomInDate(active,no)||'—')+' · Out: '+esc(roomOutDate(active,no)||'—')+'</div>'
+  ].join(''):'<div class="vip-room-detail">Available for new booking</div>';
+  floors.get(floor).push('<article class="vip-room-card '+st+'"><div class="vip-room-top"><span class="vip-room-no">'+esc(no)+'</span><span class="vip-room-beds">'+(Number(room.beds)||0)+' BEDS</span></div><div class="vip-room-status">'+label+'</div>'+details+'</article>');
+ });
+ $('vipMapCount').textContent=rooms.length+' ROOMS · '+data.bookings.filter(b=>!b.checkedOut).length+' ACTIVE BOOKINGS';
+ host.innerHTML=[...floors.entries()].map(([floor,cards])=>'<section class="vip-floor-block"><div class="vip-floor-title"><span>'+floor+'TH FLOOR</span><small>'+cards.length+' ROOMS</small></div><div class="vip-room-grid">'+cards.join('')+'</div></section>').join('')||'<div class="empty">No rooms in inventory.</div>';
 }
 function groupStats(){let m={};data.bookings.filter(b=>!b.checkedOut).forEach(b=>{b.rooms.forEach(r=>{if(roomBooking(r)!==b)return;let k=b.name||'Unnamed Group';if(!m[k])m[k]={name:k,rooms:0,beds:0,category:b.category||'General',numbers:[]};m[k].rooms++;m[k].beds+=beds(r);m[k].numbers.push(r)})});return Object.values(m)}
 function renderRooms(){let f=$('floorFilter')?.value||'all',s=$('statusFilter')?.value||'all',q=($('roomSearch')?.value||'').toLowerCase();$('roomGrid').innerHTML=data.rooms.filter(r=>(f==='all'||Math.floor(+r.no/100)===+f)&&(s==='all'||(roomBooking(r.no)?status(roomBooking(r.no),String(r.no))==='due'?'due':'occupied':'available')===s)&&r.no.toLowerCase().includes(q)).map(r=>{let b=roomBooking(r.no),st=b?(status(b,String(r.no))==='due'?'due':'occupied'):'available';return `<div class="room ${st}"><strong>${esc(r.no)}</strong><small>${r.beds} Beds · ${st==='due'?'Checkout due':st==='occupied'?'In-house':'Available'}</small></div>`}).join('')||'<div class="empty">No matching rooms.</div>'}
