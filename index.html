@@ -491,10 +491,13 @@ function addDailyBulkCheckin(){
  if(co<=ci){alert('Check-out date must be after check-in date.');return}
  const existing=data.bookings.find(b=>b.no.toLowerCase()===no.toLowerCase());
  const invalid=rooms.filter(r=>!data.rooms.some(x=>x.no===r));if(invalid.length){alert('Room(s) not found in inventory: '+invalid.join(', '));return}
- const duplicates=existing?rooms.filter(r=>existing.rooms.includes(r)):[];if(duplicates.length){alert('These rooms are already in this reservation: '+duplicates.join(', '));return}
+ const duplicates=existing?rooms.filter(r=>existing.rooms.includes(r)):[];
+ const reusable=duplicates.filter(r=>dateKey(roomOutDate(existing,r))<=ci||(existing.roomClosedAt?.[r]&&dateKey(existing.roomClosedAt[r])<=ci));
+ const blocked=duplicates.filter(r=>!reusable.includes(r));
+ if(blocked.length){alert('Room(s) '+blocked.join(', ')+' are already allotted in this reservation. New check-in must be after the previous checkout.');return}
  const conflicts=rooms.filter(r=>data.bookings.some(b=>b!==existing&&b.rooms.includes(r)&&!b.checkedOut&&ci<roomOutDate(b,r)&&co>roomInDate(b,r)&&!(b.roomClosedAt?.[r]&&b.roomClosedAt[r]<=ci)));
  if(conflicts.length){alert('Room conflict: '+conflicts.join(', '));return}
- if(existing){existing.checkedOut=false;existing.rooms=[...existing.rooms,...rooms];existing.roomIns=existing.roomIns||{};existing.roomOuts=existing.roomOuts||{};rooms.forEach(r=>{existing.roomIns[r]=ci;existing.roomOuts[r]=co;if(existing.roomClosedAt)delete existing.roomClosedAt[r]});}
+ if(existing){existing.checkedOut=false;existing.rooms=[...new Set([...existing.rooms,...rooms])];existing.roomIns=existing.roomIns||{};existing.roomOuts=existing.roomOuts||{};existing.roomAllocationHistory=existing.roomAllocationHistory||[];rooms.forEach(r=>{if(reusable.includes(r))existing.roomAllocationHistory.push({room:r,checkIn:roomInDate(existing,r),checkOut:roomOutDate(existing,r),archivedAt:new Date().toISOString()});existing.roomIns[r]=ci;existing.roomOuts[r]=co;if(existing.roomClosedAt)delete existing.roomClosedAt[r]});}
  else data.bookings.unshift({no,name,category:$('bulkCategory').value,hotel,vendor:'',in:ci,out:co,rooms,roomIns:Object.fromEntries(rooms.map(r=>[r,ci])),roomOuts:Object.fromEntries(rooms.map(r=>[r,co])),purchase:0,selling:0,vendorPaid:0,clientPaid:0,contact:$('bulkContact').value.trim(),notes:'Added from Daily Check-In'});
  save();['bulkNo','bulkName','bulkHotel','bulkOut','bulkRooms','bulkContact'].forEach(id=>$(id).value='');$('bulkIn').value=iso(today);alert('All '+rooms.length+' check-in room(s) saved and added to the live In-House report.');
 }
@@ -519,12 +522,16 @@ function addEmptyRoomToInhouse(room){
  if(coRaw===null)return;
  const co=dateKey(coRaw.trim());
  if(!co||!validDate(co)||co<=ci){alert('Enter a valid check-out date after check-in (YYYY-MM-DD).');return}
- if(existing&&(existing.rooms||[]).some(r=>String(r)===room)){alert('Room '+room+' is already listed in reservation '+bookingNo+'.');return}
+ const alreadyListed=!!existing&&(existing.rooms||[]).some(r=>String(r)===room);
+ const reusable=alreadyListed&&(dateKey(roomOutDate(existing,room))<=ci||(existing.roomClosedAt?.[room]&&dateKey(existing.roomClosedAt[room])<=ci));
+ if(alreadyListed&&!reusable){alert('Room '+room+' is already allotted in this reservation until '+roomOutDate(existing,room)+'. New check-in must be after that checkout.');return}
  const conflict=data.bookings.some(b=>b!==existing&&(b.rooms||[]).some(r=>String(r)===room)&&!b.checkedOut&&ci<roomOutDate(b,room)&&co>roomInDate(b,room)&&!(b.roomClosedAt?.[room]&&dateKey(b.roomClosedAt[room])<=ci));
  if(conflict){alert('Room '+room+' already has another booking during these dates. No changes were made.');return}
  if(existing){
-  existing.rooms=existing.rooms||[];existing.rooms.push(room);
+  existing.rooms=existing.rooms||[];if(!alreadyListed)existing.rooms.push(room);
   existing.roomIns=existing.roomIns||{};existing.roomOuts=existing.roomOuts||{};
+  existing.roomAllocationHistory=existing.roomAllocationHistory||[];
+  if(reusable)existing.roomAllocationHistory.push({room,checkIn:roomInDate(existing,room),checkOut:roomOutDate(existing,room),archivedAt:new Date().toISOString()});
   existing.roomIns[room]=ci;existing.roomOuts[room]=co;
   if(existing.roomClosedAt)delete existing.roomClosedAt[room];
  }else{
