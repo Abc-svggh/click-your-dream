@@ -304,7 +304,7 @@ function renderDashboard(){
    if(!floorMap.has(floor))floorMap.set(floor,{f:floor,rooms:0,beds:0,occ:0,empty:0});
    const row=floorMap.get(floor),bedCount=Number(r.beds)||0;
    row.rooms++;row.beds+=bedCount;
-   const b=roomBooking(r.no),dueBooking=roomDueBooking(r.no);
+   const no=String(r.no),b=roomBooking(no),todayKey=iso(new Date()),dueBooking=data.bookings.find(x=>!x.checkedOut&&(x.rooms||[]).includes(no)&&dateKey(roomOutDate(x,no))===todayKey&&!(dateKey(x.roomClosedAt?.[no])&&dateKey(x.roomClosedAt[no])<=todayKey));
    if(b){row.occ+=bedCount;occBeds+=bedCount;occRooms++;}
    else{avail++;emptyBeds+=bedCount;row.empty+=bedCount;if(dueBooking)due++;}
  });
