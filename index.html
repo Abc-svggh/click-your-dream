@@ -376,12 +376,83 @@ function xmlCell(value,type){
 }
 function exportInhouseExcel(){
  const rows=getInhouseRows();
+ const totalRooms=rows.length,occupied=rows.filter(r=>r.booking).length,empty=totalRooms-occupied;
+ const occupiedBeds=rows.filter(r=>r.booking).reduce((n,r)=>n+r.beds,0),totalBeds=rows.reduce((n,r)=>n+r.beds,0),emptyBeds=totalBeds-occupiedBeds;
+ const uz=rows.filter(r=>r.category==='Uzbek'),uzBeds=uz.reduce((n,r)=>n+r.beds,0),activeBookings=new Set(rows.filter(r=>r.booking).map(r=>r.booking)).size;
+ const escX=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const cell=(v,style='Text',extra='')=>'<Cell ss:StyleID="'+style+'" '+extra+'><Data ss:Type="String">'+escX(v)+'</Data></Cell>';
+ const num=(v,style='Number')=>'<Cell ss:StyleID="'+style+'"><Data ss:Type="Number">'+(Number(v)||0)+'</Data></Cell>';
+ const mergeCell=(v,style,across,down)=>cell(v,style,'ss:MergeAcross="'+across+'" ss:MergeDown="'+down+'"');
+ const row=(cells,height=26)=>'<Row ss:AutoFitHeight="0" ss:Height="'+height+'">'+cells.join('')+'</Row>';
+ const styles='<Styles>'+
+ '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Arial" ss:Size="10" ss:Color="#342724"/></Style>'+
+ '<Style ss:ID="Title"><Alignment ss:Vertical="Center"/><Interior ss:Color="#642321" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="22" ss:Bold="1" ss:Color="#FFFFFF"/></Style>'+
+ '<Style ss:ID="Subtitle"><Interior ss:Color="#FFF7EF" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1" ss:Color="#642321"/></Style>'+
+ '<Style ss:ID="Section"><Interior ss:Color="#843B35" ss:Pattern="Solid"/><Font ss:Size="13" ss:Bold="1" ss:Color="#FFFFFF"/></Style>'+
+ '<Style ss:ID="KpiLabel"><Interior ss:Color="#642321" ss:Pattern="Solid"/><Font ss:Size="9" ss:Bold="1" ss:Color="#FFFFFF"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
+ '<Style ss:ID="KpiMaroon"><Interior ss:Color="#FFF7EF" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#642321"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
+ '<Style ss:ID="KpiGreen"><Interior ss:Color="#DDF1E2" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#217346"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
+ '<Style ss:ID="KpiYellow"><Interior ss:Color="#FFF0C2" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#B8860B"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
+ '<Style ss:ID="KpiRed"><Interior ss:Color="#F8DADA" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#B3261E"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
+ '<Style ss:ID="KpiBlue"><Interior ss:Color="#DCEAF7" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#1F4E78"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
+ '<Style ss:ID="Header"><Interior ss:Color="#642321" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Alignment ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D8A34A"/></Borders></Style>'+
+ '<Style ss:ID="InHouse"><Interior ss:Color="#DDF1E2" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#17633B"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
+ '<Style ss:ID="Empty"><Interior ss:Color="#FFF0C2" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#775600"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
+ '<Style ss:ID="Due"><Interior ss:Color="#F8DADA" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#922D2D"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
+ '<Style ss:ID="Uzbek"><Interior ss:Color="#DCEAF7" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#1F4E78"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
+ '<Style ss:ID="RoomCardGreen"><Interior ss:Color="#DDF1E2" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#17633B"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#A8D5B6"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#198754"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#A8D5B6"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#A8D5B6"/></Borders></Style>'+
+ '<Style ss:ID="RoomCardYellow"><Interior ss:Color="#FFF0C2" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#775600"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#E9CE73"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D39B18"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#E9CE73"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#E9CE73"/></Borders></Style>'+
+ '<Style ss:ID="RoomCardRed"><Interior ss:Color="#F8DADA" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#922D2D"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/></Style>'+
+ '<Style ss:ID="RoomCardBlue"><Interior ss:Color="#DCEAF7" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#1F4E78"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/></Style>'+
+ '</Styles>';
+ const kpis=[['TOTAL ROOMS',totalRooms,'KpiMaroon'],['IN-HOUSE',occupied,'KpiGreen'],['EMPTY ROOMS',empty,'KpiYellow'],['CHECK-OUT DUE',rows.filter(r=>r.status==='CHECK-OUT DUE').length,'KpiRed'],['TOTAL BEDS',totalBeds,'KpiBlue'],['OCCUPIED BEDS',occupiedBeds,'KpiGreen'],['EMPTY BEDS',emptyBeds,'KpiYellow'],['UZBEK ROOMS / BEDS',uz.length+' / '+uzBeds,'KpiBlue']];
+ let dash='<Worksheet ss:Name="VIP Dashboard"><Table>';
+ for(let c=0;c<8;c++)dash+='<Column ss:Width="92"/>';
+ dash+=row([mergeCell('CLICK YOUR DREAM  |  VIP IN-HOUSE DASHBOARD','Title',7,0)],42);
+ dash+=row([mergeCell('LIVE ROOM ALLOCATION · GUEST DETAILS · BED CAPACITY · GENERATED '+new Date().toLocaleString('en-GB'),'Subtitle',7,0)],25);
+ for(let r=0;r<4;r++){
+  const pair=kpis.slice(r*2,r*2+2),cells=[];
+  pair.forEach(([label,value,sty])=>{cells.push(mergeCell(label,'KpiLabel',1,0));});
+  dash+=row(cells,23);
+  const vals=[];pair.forEach(([label,value,sty])=>vals.push(mergeCell(String(value),sty,1,0)));
+  dash+=row(vals,42);
+ }
+ dash+=row([mergeCell('ROOM STATUS COLOURS  ·  GREEN: IN-HOUSE  ·  YELLOW: EMPTY  ·  RED: CHECK-OUT DUE  ·  BLUE: UZBEK','Section',7,0)],30);
+ dash+=row([mergeCell('Use the Room Cards sheet for large room boxes. Use Inhouse Register for complete guest and booking details.','Subtitle',7,0)],28);
+ dash+='</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Landscape"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>1</FitHeight></Print></WorksheetOptions></Worksheet>';
+ let cards='<Worksheet ss:Name="Room Cards"><Table>';
+ for(let c=0;c<6;c++)cards+='<Column ss:Width="105"/>';
+ cards+=row([mergeCell('CLICK YOUR DREAM  |  VIP ROOM MAP','Title',5,0)],40);
+ cards+=row([mergeCell('GREEN = IN-HOUSE     YELLOW = EMPTY     RED = CHECK-OUT DUE     BLUE = UZBEK','Subtitle',5,0)],25);
+ const floors=[...new Set(rows.map(r=>r.floor))];
+ floors.forEach(floor=>{
+  const floorRows=rows.filter(r=>r.floor===floor);
+  cards+=row([mergeCell(floor+'TH FLOOR  ·  '+floorRows.length+' ROOMS','Section',5,0)],28);
+  for(let offset=0;offset<floorRows.length;offset+=3){
+   const batch=floorRows.slice(offset,offset+3);
+   const top=batch.map(r=>{
+    const cls=r.status==='CHECK-OUT DUE'?'RoomCardRed':r.category==='Empty'?'RoomCardYellow':r.category==='Uzbek'?'RoomCardBlue':'RoomCardGreen';
+    const detail='ROOM '+r.room+'  |  '+r.beds+' BEDS\n'+r.status+'\n'+(r.guest||'Available')+'\n'+(r.booking?'Booking: '+r.booking:'')+(r.hotel?'\n'+r.hotel:'')+(r.contact?'\nContact: '+r.contact:'')+(r.checkin?'\nIn: '+r.checkin:'')+(r.checkout?'  Out: '+r.checkout:'');
+    return mergeCell(detail,cls,1,2);
+   });
+   while(top.length<3)top.push(mergeCell('','RoomCardYellow',1,2));
+   cards+=row(top,88);
+   cards+=row([],24);cards+=row([],24);
+  }
+ });
+ cards+='</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Landscape" x:PaperSizeIndex="8"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print></WorksheetOptions></Worksheet>';
  const headers=['Floor','Booking Number','Guest / Group Name','Hotel Name','Contact Number','Room Number','Beds','Check-in Date','Check-out Date','Total Nights','Status'];
- const head='<Row>'+headers.map(x=>xmlCell(x)).join('')+'</Row>';
- const body=rows.map(r=>'<Row ss:StyleID="'+(r.status==='CHECK-OUT DUE'?'CheckoutRoom':r.category==='Empty'?'EmptyRoom':r.category==='Uzbek'?'UzbekRoom':'NormalRoom')+'">'+[xmlCell(r.floor+'th Floor'),xmlCell(r.booking),xmlCell(r.guest),xmlCell(r.hotel),xmlCell(r.contact),xmlCell(r.room),xmlCell(r.beds,'Number'),xmlCell(r.checkin),xmlCell(r.checkout),xmlCell(r.nights,'Number'),xmlCell(r.status)].join('')+'</Row>').join('');
- const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Arial" ss:Size="10"/></Style><Style ss:ID="Header"><Interior ss:Color="#642321" ss:Pattern="Solid"/><Font ss:Color="#FFFFFF" ss:Bold="1" ss:Size="10"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style><Style ss:ID="NormalRoom"><Interior ss:Color="#D9EAD3" ss:Pattern="Solid"/></Style><Style ss:ID="CheckoutRoom"><Interior ss:Color="#F4CCCC" ss:Pattern="Solid"/></Style><Style ss:ID="UzbekRoom"><Interior ss:Color="#1F4E78" ss:Pattern="Solid"/><Font ss:Color="#FFFFFF" ss:Bold="1"/></Style><Style ss:ID="EmptyRoom"><Interior ss:Color="#FFF2CC" ss:Pattern="Solid"/></Style></Styles><Worksheet ss:Name="Inhouse Report"><Table><Column ss:Width="75"/><Column ss:Width="110"/><Column ss:Width="180"/><Column ss:Width="150"/><Column ss:Width="110"/><Column ss:Width="75"/><Column ss:Width="45"/><Column ss:Width="85"/><Column ss:Width="85"/><Column ss:Width="65"/><Column ss:Width="100"/><Row ss:StyleID="Header">'+headers.map(x=>xmlCell(x)).join('')+'</Row>'+body+'</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenRows>1</FrozenRows><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print></WorksheetOptions></Worksheet></Workbook>';
- const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Click-Your-Dream-Inhouse-Report.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+ let reg='<Worksheet ss:Name="Inhouse Register"><Table>';
+ [75,110,180,150,120,75,45,90,90,65,110].forEach(w=>reg+='<Column ss:Width="'+w+'"/>');
+ reg+=row(headers.map(x=>cell(x,'Header')),32);
+ rows.forEach(r=>{
+  const style=r.status==='CHECK-OUT DUE'?'Due':r.category==='Empty'?'Empty':r.category==='Uzbek'?'Uzbek':'InHouse';
+  reg+=row([cell(r.floor+'th Floor',style),cell(r.booking,style),cell(r.guest,style),cell(r.hotel,style),cell(r.contact,style),cell(r.room,style),num(r.beds,style),cell(r.checkin,style),cell(r.checkout,style),num(r.nights,style),cell(r.status,style)],30);
+ });
+ reg+='</Table><AutoFilter x:Range="R1C1:R'+(rows.length+1)+'C11" xmlns="urn:schemas-microsoft-com:office:excel"/><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenRows>1</FrozenRows><PageSetup><Layout x:Orientation="Landscape"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print></WorksheetOptions></Worksheet>';
+ const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+styles+dash+cards+reg+'</Workbook>';
+ const blob=new Blob(['\ufeff',xml],{type:'application/vnd.ms-excel;charset=utf-8'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Click-Your-Dream-VIP-Inhouse-Report.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
 }
 function printInhousePDF(){
  const rows=getInhouseRows();
