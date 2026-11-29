@@ -260,6 +260,10 @@ function sample(){let rooms=makeRooms();return {rooms,bookings:[
 {no:'CYD-DEMO-002',name:'Family Group B',category:'General',hotel:'Demo Hotel B',vendor:'Demo Vendor B',in:iso(new Date(Date.now()-86400000)),out:iso(today),rooms:['801','802'],purchase:90,selling:120,vendorPaid:0,clientPaid:0,contact:'Demo',notes:'Checkout due sample'}
 ],ledger:[],exchanges:[],checkoutHistory:[]}}
 function load(){try{data=JSON.parse(localStorage.getItem(KEY))||sample()}catch(e){data=sample()}data.rooms=data.rooms||makeRooms();data.bookings=data.bookings||[];data.ledger=data.ledger||[];data.exchanges=data.exchanges||[];data.checkoutHistory=data.checkoutHistory||[];
+// Explicit correction requested for these occupied rooms only.
+ const fixRooms=['815','816','702','703','715','801','817','901','1002','1017','1012'];
+ data.bookings.forEach(b=>{if(b.checkedOut)return;(b.rooms||[]).forEach(room=>{const no=String(room);if(!fixRooms.includes(no))return;b.roomIns=b.roomIns||{};b.roomOuts=b.roomOuts||{};b.roomIns[no]='2026-11-29';b.roomOuts[no]='2026-12-01';if(b.roomClosedAt)delete b.roomClosedAt[no]})});
+
  // Correct only rooms currently marked checkout-due: user confirmed these guests checked in on 29 Nov and leave on 1 Dec.
  const todayKey=iso(new Date()),correctIn='2026-11-29',correctOut='2026-12-01';let corrected=0;
  if(todayKey===correctIn){data.bookings.forEach(b=>{(b.rooms||[]).forEach(room=>{if(!b.checkedOut&&status(b,String(room))==='due'){b.roomIns=b.roomIns||{};b.roomOuts=b.roomOuts||{};b.roomIns[String(room)]=correctIn;b.roomOuts[String(room)]=correctOut;if(b.roomClosedAt)delete b.roomClosedAt[String(room)];corrected++}})});}
