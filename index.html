@@ -187,7 +187,7 @@
 @media(max-width:1050px){.vip-room-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:700px){.vip-hero{padding:13px;gap:11px}.vip-brandmark{width:60px;height:58px;flex-basis:60px}.vip-hero h2{font-size:16px}.vip-hero p{font-size:10px}.vip-live{font-size:8px;padding:6px 8px}.vip-room-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vip-room-card{min-height:122px;padding:9px}.vip-room-no{font-size:20px}}
 @media print{.vip-hero{background:#642321!important;color:#fff!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.vip-room-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}.vip-room-card{break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}.vip-floor-block{break-inside:auto}}
-</style></head><body><div class="shell">
+</style><script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script></head><body><div class="shell">
 <aside class="sidebar"><div class="brand"><img id="brandLogo" alt="Company logo"><b>CLICK YOUR DREAM</b><small>EMPLOYEE OPERATIONS</small></div><nav class="nav">
 <div class="navlabel">Company Operations</div>
 <button class="active" data-page="dashboard"><span class="ico">▦</span><span>Dashboard</span></button>
@@ -265,9 +265,10 @@ function roomOutDate(b,room){return b.roomOuts?.[room]||b.out}
 function roomBillableOutDate(b,room){const planned=roomOutDate(b,room),actual=b.roomClosedAt?.[room];return actual&&actual<planned?actual:planned}
 function nights(b,room){return Math.max(0,Math.round((new Date(roomBillableOutDate(b,room))-new Date(roomInDate(b,room)))/86400000))}
 function totals(b){const rooms=b.rooms.length,roomNights=b.rooms.reduce((a,r)=>a+nights(b,r),0),n=rooms?Math.round(roomNights/rooms*10)/10:0,purchase=roomNights*(+b.purchase||0),selling=roomNights*(+b.selling||0),vp=(+b.vendorPaid||0)+data.ledger.filter(x=>x.booking===b.no&&x.type==='vendor').reduce((a,x)=>a+x.amount,0),cp=(+b.clientPaid||0)+data.ledger.filter(x=>x.booking===b.no&&x.type==='client').reduce((a,x)=>a+x.amount,0);return {n,roomNights,rooms,purchase,selling,vendorDue:Math.max(0,purchase-vp),clientDue:Math.max(0,selling-cp),profit:selling-purchase,beds:b.rooms.reduce((a,r)=>a+beds(r),0),vendorPaid:vp,clientPaid:cp}}
-function status(b,room){if(b.checkedOut)return 'checkedout';if(room===undefined){const states=(b.rooms||[]).map(r=>status(b,r));if(states.includes('occupied'))return 'occupied';if(states.includes('due'))return 'due';if(states.includes('checkedout'))return 'checkedout';return 'reserved'}const ci=roomInDate(b,room),co=roomOutDate(b,room),closed=b.roomClosedAt?.[room];if(closed&&closed<=iso(today))return 'checkedout';if(co<=iso(today))return 'due';if(ci<=iso(today)&&co>iso(today))return 'occupied';return 'reserved'}
+function dateKey(v){if(!v)return '';const z=String(v).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(z))return z;const m=z.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[1]).padStart(2,'0');const d=new Date(z);return Number.isNaN(d.getTime())?'':iso(d)}
+function status(b,room){if(b.checkedOut)return 'checkedout';if(room===undefined){const states=(b.rooms||[]).map(r=>status(b,r));if(states.includes('occupied'))return 'occupied';if(states.includes('due'))return 'due';if(states.includes('checkedout'))return 'checkedout';return 'reserved'}const t=iso(new Date()),ci=dateKey(roomInDate(b,room)),co=dateKey(roomOutDate(b,room)),closed=dateKey(b.roomClosedAt?.[room]);if(closed&&closed<=t)return 'checkedout';if(co&&co<=t)return 'due';if(ci&&ci<=t&&co>t)return 'occupied';return 'reserved'}
 function roomBooking(no){return data.bookings.find(b=>!b.checkedOut&&b.rooms.includes(String(no))&&status(b,String(no))==='occupied')}
-function roomDueBooking(no){const todayKey=iso(new Date());return data.bookings.find(b=>!b.checkedOut&&b.rooms.includes(String(no))&&roomOutDate(b,String(no))===todayKey&&!(b.roomClosedAt?.[String(no)]&&b.roomClosedAt[String(no)]<=todayKey))}
+function roomDueBooking(no){const todayKey=iso(new Date());return data.bookings.find(b=>!b.checkedOut&&b.rooms.includes(String(no))&&dateKey(roomOutDate(b,String(no)))===todayKey&&!(dateKey(b.roomClosedAt?.[String(no)])&&dateKey(b.roomClosedAt[String(no)])<=todayKey))}
 function page(p){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===p));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===p));$('pageTitle').textContent=document.querySelector('[data-page="'+p+'"] span:last-child').textContent;render()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>page(b.dataset.page)));
 function render(){renderDashboard();renderRooms();renderInhouse();renderGuestContacts();renderDailyCheckin();renderDailyMovement();renderEmptyRooms();renderCheckoutReport();renderGroups();renderExchange();renderManage();renderBookings();renderLedger();fillBookingSelects()}
@@ -384,85 +385,29 @@ function getInhouseRows(){
 function xmlCell(value,type){
  const t=type||'String';return '<Cell><Data ss:Type="'+t+'">'+String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')+'</Data></Cell>';
 }
-function exportInhouseExcel(){
- const rows=getInhouseRows();
- const totalRooms=rows.length,occupied=rows.filter(r=>r.booking).length,empty=totalRooms-occupied;
- const occupiedBeds=rows.filter(r=>r.booking).reduce((n,r)=>n+r.beds,0),totalBeds=rows.reduce((n,r)=>n+r.beds,0),emptyBeds=totalBeds-occupiedBeds;
- const uz=rows.filter(r=>r.category==='Uzbek'),uzBeds=uz.reduce((n,r)=>n+r.beds,0),activeBookings=new Set(rows.filter(r=>r.booking).map(r=>r.booking)).size;
- const escX=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
- const cell=(v,style='Text',extra='')=>'<Cell ss:StyleID="'+style+'" '+extra+'><Data ss:Type="String">'+escX(v)+'</Data></Cell>';
- const num=(v,style='Number')=>'<Cell ss:StyleID="'+style+'"><Data ss:Type="Number">'+(Number(v)||0)+'</Data></Cell>';
- const mergeCell=(v,style,across,down)=>cell(v,style,'ss:MergeAcross="'+across+'" ss:MergeDown="'+down+'"');
- const row=(cells,height=26)=>'<Row ss:AutoFitHeight="0" ss:Height="'+height+'">'+cells.join('')+'</Row>';
- const styles='<Styles>'+
- '<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Arial" ss:Size="10" ss:Color="#342724"/></Style>'+
- '<Style ss:ID="Title"><Alignment ss:Vertical="Center"/><Interior ss:Color="#642321" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="22" ss:Bold="1" ss:Color="#FFFFFF"/></Style>'+
- '<Style ss:ID="Subtitle"><Interior ss:Color="#FFF7EF" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="11" ss:Bold="1" ss:Color="#642321"/></Style>'+
- '<Style ss:ID="Section"><Interior ss:Color="#843B35" ss:Pattern="Solid"/><Font ss:Size="13" ss:Bold="1" ss:Color="#FFFFFF"/></Style>'+
- '<Style ss:ID="KpiLabel"><Interior ss:Color="#642321" ss:Pattern="Solid"/><Font ss:Size="9" ss:Bold="1" ss:Color="#FFFFFF"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
- '<Style ss:ID="KpiMaroon"><Interior ss:Color="#FFF7EF" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#642321"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
- '<Style ss:ID="KpiGreen"><Interior ss:Color="#DDF1E2" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#217346"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
- '<Style ss:ID="KpiYellow"><Interior ss:Color="#FFF0C2" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#B8860B"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
- '<Style ss:ID="KpiRed"><Interior ss:Color="#F8DADA" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#B3261E"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
- '<Style ss:ID="KpiBlue"><Interior ss:Color="#DCEAF7" ss:Pattern="Solid"/><Font ss:Size="22" ss:Bold="1" ss:Color="#1F4E78"/><Alignment ss:Horizontal="Center" ss:Vertical="Center"/></Style>'+
- '<Style ss:ID="Header"><Interior ss:Color="#642321" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#FFFFFF"/><Alignment ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D8A34A"/></Borders></Style>'+
- '<Style ss:ID="InHouse"><Interior ss:Color="#DDF1E2" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#17633B"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
- '<Style ss:ID="Empty"><Interior ss:Color="#FFF0C2" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#775600"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
- '<Style ss:ID="Due"><Interior ss:Color="#F8DADA" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#922D2D"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
- '<Style ss:ID="Uzbek"><Interior ss:Color="#DCEAF7" ss:Pattern="Solid"/><Font ss:Size="10" ss:Bold="1" ss:Color="#1F4E78"/><Alignment ss:Vertical="Center" ss:WrapText="1"/></Style>'+
- '<Style ss:ID="RoomCardGreen"><Interior ss:Color="#DDF1E2" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#17633B"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#A8D5B6"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#198754"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#A8D5B6"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#A8D5B6"/></Borders></Style>'+
- '<Style ss:ID="RoomCardYellow"><Interior ss:Color="#FFF0C2" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#775600"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#E9CE73"/><Border ss:Position="Left" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#D39B18"/><Border ss:Position="Right" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#E9CE73"/><Border ss:Position="Top" ss:LineStyle="Continuous" ss:Weight="2" ss:Color="#E9CE73"/></Borders></Style>'+
- '<Style ss:ID="RoomCardRed"><Interior ss:Color="#F8DADA" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#922D2D"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/></Style>'+
- '<Style ss:ID="RoomCardBlue"><Interior ss:Color="#DCEAF7" ss:Pattern="Solid"/><Font ss:FontName="Arial" ss:Size="13" ss:Bold="1" ss:Color="#1F4E78"/><Alignment ss:Horizontal="Center" ss:Vertical="Center" ss:WrapText="1"/></Style>'+
- '</Styles>';
- const kpis=[['TOTAL ROOMS',totalRooms,'KpiMaroon'],['IN-HOUSE',occupied,'KpiGreen'],['EMPTY ROOMS',empty,'KpiYellow'],['CHECK-OUT DUE',rows.filter(r=>r.status==='CHECK-OUT DUE').length,'KpiRed'],['TOTAL BEDS',totalBeds,'KpiBlue'],['OCCUPIED BEDS',occupiedBeds,'KpiGreen'],['EMPTY BEDS',emptyBeds,'KpiYellow'],['UZBEK ROOMS / BEDS',uz.length+' / '+uzBeds,'KpiBlue']];
- let dash='<Worksheet ss:Name="VIP Dashboard"><Table>';
- for(let c=0;c<8;c++)dash+='<Column ss:Width="92"/>';
- dash+=row([mergeCell('CLICK YOUR DREAM  |  VIP IN-HOUSE DASHBOARD','Title',7,0)],42);
- dash+=row([mergeCell('LIVE ROOM ALLOCATION · GUEST DETAILS · BED CAPACITY · GENERATED '+new Date().toLocaleString('en-GB'),'Subtitle',7,0)],25);
- for(let r=0;r<4;r++){
-  const pair=kpis.slice(r*2,r*2+2),cells=[];
-  pair.forEach(([label,value,sty])=>{cells.push(mergeCell(label,'KpiLabel',1,0));});
-  dash+=row(cells,23);
-  const vals=[];pair.forEach(([label,value,sty])=>vals.push(mergeCell(String(value),sty,1,0)));
-  dash+=row(vals,42);
- }
- dash+=row([mergeCell('ROOM STATUS COLOURS  ·  GREEN: IN-HOUSE  ·  YELLOW: EMPTY  ·  RED: CHECK-OUT DUE  ·  BLUE: UZBEK','Section',7,0)],30);
- dash+=row([mergeCell('Use the Room Cards sheet for large room boxes. Use Inhouse Register for complete guest and booking details.','Subtitle',7,0)],28);
- dash+='</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Landscape"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>1</FitHeight></Print></WorksheetOptions></Worksheet>';
- let cards='<Worksheet ss:Name="Room Cards"><Table>';
- for(let c=0;c<6;c++)cards+='<Column ss:Width="105"/>';
- cards+=row([mergeCell('CLICK YOUR DREAM  |  VIP ROOM MAP','Title',5,0)],40);
- cards+=row([mergeCell('GREEN = IN-HOUSE     YELLOW = EMPTY     RED = CHECK-OUT DUE     BLUE = UZBEK','Subtitle',5,0)],25);
- const floors=[...new Set(rows.map(r=>r.floor))];
- floors.forEach(floor=>{
-  const floorRows=rows.filter(r=>r.floor===floor);
-  cards+=row([mergeCell(floor+'TH FLOOR  ·  '+floorRows.length+' ROOMS','Section',5,0)],28);
-  for(let offset=0;offset<floorRows.length;offset+=3){
-   const batch=floorRows.slice(offset,offset+3);
-   const top=batch.map(r=>{
-    const cls=r.status==='CHECK-OUT DUE'?'RoomCardRed':r.category==='Empty'?'RoomCardYellow':r.category==='Uzbek'?'RoomCardBlue':'RoomCardGreen';
-    const detail='ROOM '+r.room+'  |  '+r.beds+' BEDS\n'+r.status+'\n'+(r.guest||'Available')+'\n'+(r.booking?'Booking: '+r.booking:'')+(r.hotel?'\n'+r.hotel:'')+(r.contact?'\nContact: '+r.contact:'')+(r.checkin?'\nIn: '+r.checkin:'')+(r.checkout?'  Out: '+r.checkout:'');
-    return mergeCell(detail,cls,1,2);
-   });
-   while(top.length<3)top.push(mergeCell('','RoomCardYellow',1,2));
-   cards+=row(top,88);
-   cards+=row([],24);cards+=row([],24);
-  }
- });
- cards+='</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><PageSetup><Layout x:Orientation="Landscape" x:PaperSizeIndex="8"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print></WorksheetOptions></Worksheet>';
- const headers=['Floor','Booking Number','Guest / Group Name','Hotel Name','Contact Number','Room Number','Beds','Check-in Date','Check-out Date','Total Nights','Status'];
- let reg='<Worksheet ss:Name="Inhouse Register"><Table>';
- [75,110,180,150,120,75,45,90,90,65,110].forEach(w=>reg+='<Column ss:Width="'+w+'"/>');
- reg+=row(headers.map(x=>cell(x,'Header')),32);
- rows.forEach(r=>{
-  const style=r.status==='CHECK-OUT DUE'?'Due':r.category==='Empty'?'Empty':r.category==='Uzbek'?'Uzbek':'InHouse';
-  reg+=row([cell(r.floor+'th Floor',style),cell(r.booking,style),cell(r.guest,style),cell(r.hotel,style),cell(r.contact,style),cell(r.room,style),num(r.beds,style),cell(r.checkin,style),cell(r.checkout,style),num(r.nights,style),cell(r.status,style)],30);
- });
- reg+='</Table><AutoFilter x:Range="R1C1:R'+(rows.length+1)+'C11" xmlns="urn:schemas-microsoft-com:office:excel"/><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenRows>1</FrozenRows><PageSetup><Layout x:Orientation="Landscape"/></PageSetup><FitToPage/><Print><FitWidth>1</FitWidth><FitHeight>0</FitHeight></Print></WorksheetOptions></Worksheet>';
- const xml='<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+styles+dash+cards+reg+'</Workbook>';
- const blob=new Blob(['\ufeff',xml],{type:'application/vnd.ms-excel;charset=utf-8'});
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Click-Your-Dream-VIP-Inhouse-Report.xls';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
+async function exportInhouseExcel(){
+ if(!window.ExcelJS){alert('Excel writer is loading. Wait a moment and try again.');return}
+ const rows=getInhouseRows(),wb=new ExcelJS.Workbook();wb.creator='Click Your Dream';
+ const C={wine:'642321',green:'DDF1E2',yellow:'FFF0C2',red:'F8DADA',blue:'DCEAF7'};
+ const fill=c=>({type:'pattern',pattern:'solid',fgColor:{argb:'FF'+c}});
+ const edge={style:'thin',color:{argb:'FFD8B8A4'}};
+ const border={top:edge,bottom:edge,left:edge,right:edge};
+ const beds=rows.reduce((n,r)=>n+r.beds,0),occ=rows.filter(r=>r.booking).length,used=rows.filter(r=>r.booking).reduce((n,r)=>n+r.beds,0),uz=rows.filter(r=>r.category==='Uzbek');
+ const dash=wb.addWorksheet('VIP Dashboard',{views:[{showGridLines:false}]});dash.columns=Array.from({length:8},()=>({width:18}));
+ dash.mergeCells('A1:H1');dash.getCell('A1').value='CLICK YOUR DREAM  |  VIP IN-HOUSE DASHBOARD';dash.getCell('A1').fill=fill(C.wine);dash.getCell('A1').font={bold:true,size:20,color:{argb:'FFFFFFFF'}};dash.getRow(1).height=40;
+ dash.mergeCells('A2:H2');dash.getCell('A2').value='LIVE ROOM ALLOCATION  ·  '+new Date().toLocaleString('en-GB');dash.getCell('A2').font={bold:true,color:{argb:'FF642321'}};dash.getRow(2).height=25;
+ const metrics=[['TOTAL ROOMS',rows.length,C.wine],['IN-HOUSE',occ,'217346'],['EMPTY ROOMS',rows.length-occ,'B8860B'],['CHECK-OUT TODAY',rows.filter(r=>r.status==='CHECK-OUT DUE').length,'B3261E'],['TOTAL BEDS',beds,'1F4E78'],['OCCUPIED BEDS',used,'217346'],['EMPTY BEDS',beds-used,'B8860B'],['UZBEK ROOMS',uz.length,'1F4E78']];
+ metrics.forEach((m,i)=>{const r=4+Math.floor(i/4)*3,c=1+(i%4)*2;dash.mergeCells(r,c,r,c+1);dash.mergeCells(r+1,c,r+1,c+1);const l=dash.getCell(r,c),v=dash.getCell(r+1,c);l.value=m[0];l.fill=fill(C.wine);l.font={bold:true,color:{argb:'FFFFFFFF'},size:10};l.alignment={horizontal:'center'};v.value=m[1];v.fill=fill(i===1||i===5?C.green:i===2||i===6?C.yellow:i===3?C.red:i===4||i===7?C.blue:'FFF7EF');v.font={bold:true,size:22,color:{argb:'FF'+m[2]}};v.alignment={horizontal:'center',vertical:'middle'};dash.getRow(r).height=22;dash.getRow(r+1).height=38});
+ dash.mergeCells('A11:H11');dash.getCell('A11').value='ROOM STATUS SNAPSHOT  ·  SEE ROOM CARDS SHEET FOR FLOOR-WISE BOXES';dash.getCell('A11').fill=fill(C.wine);dash.getCell('A11').font={bold:true,color:{argb:'FFFFFFFF'},size:12};dash.getRow(11).height=28;
+ const cards=wb.addWorksheet('Room Cards',{views:[{showGridLines:false}]});cards.columns=Array.from({length:4},()=>({width:32}));
+ cards.mergeCells('A1:D1');cards.getCell('A1').value='CLICK YOUR DREAM  |  VIP ROOM STATUS';cards.getCell('A1').fill=fill(C.wine);cards.getCell('A1').font={bold:true,size:18,color:{argb:'FFFFFFFF'}};cards.getRow(1).height=38;
+ let rr=3;[...new Set(rows.map(r=>r.floor))].forEach(f=>{cards.mergeCells(rr,1,rr,4);let h=cards.getCell(rr,1);h.value=f+'TH FLOOR';h.fill=fill(C.wine);h.font={bold:true,color:{argb:'FFFFFFFF'},size:13};cards.getRow(rr++).height=26;const fr=rows.filter(q=>q.floor===f);for(let i=0;i<fr.length;i+=4){for(let c=0;c<4;c++){const q=fr[i+c];if(!q)continue;const cell=cards.getCell(rr,c+1);cell.value='ROOM '+q.room+'  ·  '+q.beds+' BEDS\n'+q.status+'\n'+(q.guest||'AVAILABLE')+(q.booking?'\nBooking: '+q.booking:'')+(q.hotel?'\n'+q.hotel:'')+(q.contact?'\nContact: '+q.contact:'')+(q.checkin?'\nIn: '+q.checkin:'')+(q.checkout?'  Out: '+q.checkout:'');cell.fill=fill(q.status==='CHECK-OUT DUE'?C.red:q.category==='Empty'?C.yellow:q.category==='Uzbek'?C.blue:C.green);cell.font={bold:true,size:11,color:{argb:'FF342724'}};cell.alignment={horizontal:'center',vertical:'middle',wrapText:true};cell.border=border}cards.getRow(rr++).height=96}});
+ const reg=wb.addWorksheet('Inhouse Register',{views:[{state:'frozen',ySplit:1,showGridLines:false}]});
+ reg.columns=[['Floor',12],['Booking Number',18],['Guest / Group',26],['Hotel',22],['Contact',18],['Room',10],['Beds',8],['Check-in',14],['Check-out',14],['Nights',10],['Status',20]].map(v=>({header:v[0],width:v[1]}));
+ reg.getRow(1).eachCell(c=>{c.fill=fill(C.wine);c.font={bold:true,color:{argb:'FFFFFFFF'}};c.alignment={wrapText:true};c.border=border});reg.getRow(1).height=28;
+ rows.forEach(q=>{const row=reg.addRow([q.floor+'th',q.booking,q.guest,q.hotel,q.contact,q.room,q.beds,q.checkin,q.checkout,q.nights,q.status]);const color=q.status==='CHECK-OUT DUE'?C.red:q.category==='Empty'?C.yellow:q.category==='Uzbek'?C.blue:C.green;row.eachCell(c=>{c.fill=fill(color);c.border=border;c.alignment={vertical:'middle',wrapText:true}});row.height=28});
+ reg.autoFilter={from:'A1',to:'K'+(rows.length+1)};
+ const buffer=await wb.xlsx.writeBuffer(),blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='Click-Your-Dream-VIP-Inhouse-Report.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
 }
 function printInhousePDF(){
  const rows=getInhouseRows();
@@ -546,7 +491,7 @@ function renderDailyMovement(){
 function renderCheckoutReport(){
  if(!$('checkoutReportRows'))return;
  $('checkoutPrintDate').textContent='Generated: '+new Date().toLocaleString('en-GB');
- let due=[];data.bookings.filter(b=>!b.checkedOut).forEach(b=>b.rooms.forEach(room=>{if(status(b,room)==='due')due.push({b,room})}));
+ let due=[];data.bookings.filter(b=>!b.checkedOut).forEach(b=>b.rooms.forEach(room=>{if(status(b,room)==='due'&&roomDueBooking(room)===b)due.push({b,room})}));
  $('checkoutDueRows').innerHTML=due.map(x=>`<tr class="checkout-due-row"><td><b>${esc(x.room)}</b></td><td>${esc(x.b.no)}</td><td>${esc(x.b.name)}</td><td>${esc(x.b.hotel||'—')}</td><td>${esc(roomInDate(x.b,x.room))}</td><td>${esc(roomOutDate(x.b,x.room))}</td><td><span class="pill red">CHECK-OUT DUE</span></td><td><button class="btn tiny secondary" onclick="editRoomStay('${esc(x.b.no)}','${esc(x.room)}')">Edit Stay</button> <button class="btn tiny success" onclick="extendRoom('${esc(x.b.no)}','${esc(x.room)}')">Extend</button> <button class="btn tiny danger" onclick="checkoutRoom('${esc(x.b.no)}','${esc(x.room)}')">Check Out</button></td></tr>`).join('')||'<tr><td colspan="8" class="empty">No check-outs due today.</td></tr>';
  if($('checkoutDate')&&!$('checkoutDate').value)$('checkoutDate').value=iso(today);
  const selected=$('checkoutDate')?.value||iso(today),done=[];data.bookings.forEach(b=>b.rooms.forEach(room=>{if(effectiveRoomOut(b,room)===selected)done.push({b,room})}));
