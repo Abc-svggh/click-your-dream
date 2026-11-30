@@ -411,7 +411,7 @@ function renderInhouse(){
    return `<tr class="inhouse-data-row ${cls}">
     <td>${b?esc(b.no):'—'}</td><td>${b?esc(b.name):'—'}</td><td><b>${esc(no)}</b></td><td>${Number(room.beds)||0}</td><td>${b?esc(b.hotel||'—'):'—'}</td><td>${b?esc(b.contact||'—'):'—'}</td><td>${b?esc(roomInDate(b,no)):'—'}</td><td>${b?esc(roomOutDate(b,no)):'—'}</td><td>${b?nights(b,no):'—'}</td>
     <td><span class="pill ${empty?'amber':due?'red':'green'}">${empty?'EMPTY':due?'CHECK-OUT DUE':isUz?'UZBEK · IN-HOUSE':'IN-HOUSE'}</span></td>
-    <td>${b?`<button class="btn tiny secondary" onclick="editRoomStay('${esc(b.no)}','${esc(no)}')">Edit Stay</button> <button class="btn tiny success" onclick="extendRoom('${esc(b.no)}','${esc(no)}')">Extend</button> <button class="btn tiny danger" onclick="earlyCheckout('${esc(b.no)}','${esc(no)}')">Check Out</button> <button class="btn tiny secondary" onclick="editInhouseRoom('${esc(b.no)}','${esc(no)}')">Room No.</button>`: '—'}</td>
+    <td>${b?`<button class="btn tiny secondary" onclick="editRoomStay('${esc(b.no)}','${esc(no)}')">Edit Stay</button> <button class="btn tiny success" onclick="extendRoom('${esc(b.no)}','${esc(no)}')">Extend</button> <button class="btn tiny danger" onclick="earlyCheckout('${esc(b.no)}','${esc(no)}')">Check Out</button> <button class="btn tiny secondary" onclick="editInhouseRoom('${esc(b.no)}','${esc(no)}')">Edit Room</button>`: '—'}</td>
    </tr>`;
  }).filter(Boolean);
  $('inRows').innerHTML=rows.join('')||'<tr><td colspan="11" class="empty">No rooms match this search.</td></tr>';
